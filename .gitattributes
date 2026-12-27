@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.webp binary
+*.jpg binary
+play.js linguist-generated=true -diff -text

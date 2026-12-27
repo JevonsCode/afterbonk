@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#ffecc0" />
+    <meta
+      name="description"
+      content="一拳打飞木玩小世界，趁碎片悬空再来一记。把整场倒过来，看它们一块块归位。"
+    />
+    <meta property="og:image" content="https://jevonscode.github.io/afterbonk/art/cover.jpg" />
+    <title>砰！倒带 · Afterbonk</title>
+    <link rel="icon" href="art/mark.svg" />
+    <link rel="stylesheet" href="game.css" />
+    <link rel="stylesheet" href="keepsake.css" />
+  </head>
+  <body>
+    <div id="sky"></div>
+    <canvas id="c" aria-label="点击模型打击，按住蓄力，拖空白旋转"></canvas>
+    <div id="flakes"></div>
+    <div id="ui">
+      <header>
+        <div class="brand">
+          <div>砰<span>!</span> 倒带</div>
+          <small>AFTERBONK</small>
+        </div>
+        <div class="bar">
+          <button data-a="sound" aria-label="开关声音"></button
+          ><button data-a="help" aria-label="玩法"></button>
+          <button data-a="share" aria-label="分享" class="sun">分享</button>
+        </div>
+      </header>
+      <button id="level" data-a="album">
+        <small id="chapter"></small><strong id="title"></strong><i data-icon="down"></i>
+      </button>
+      <div id="stats">
+        <div id="digits"></div>
+        <div id="track">
+          <div id="fill"></div>
+          <i></i>
+        </div>
+        <span id="quest"></span>
+      </div>
+      <div id="tether" hidden></div>
+      <div id="echo" hidden></div>
+      <div id="target" hidden><div></div></div>
+      <div id="alert" aria-live="polite"></div>
+      <div id="prompt">点模型出拳，按住蓄力</div>
+      <nav id="foot">
+        <div class="group">
+          <button data-a="album"><i data-icon="grid"></i>模型架</button
+          ><button data-a="reset"><i data-icon="reset"></i>重搭</button>
+        </div>
+        <div id="tools">
+          <button data-a="0">重拳</button><button data-a="1">散弹</button><button data-a="2">龙卷</button>
+        </div>
+        <div class="group">
+          <button data-a="slow"><i data-icon="time"></i>慢镜</button
+          ><button data-a="rewind"><i data-icon="rewind"></i>倒带</button>
+        </div>
+      </nav>
+    </div>
+    <div id="loader"><img src="art/mark.svg" alt="" /><b>正在搭木头…</b></div>
+    <dialog id="panel"></dialog>
+    <script type="module" src="play.js"></script>
+  </body>
+</html>
