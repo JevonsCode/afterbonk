@@ -392,7 +392,7 @@ body {
   padding: 8px 22px;
   border-radius: 32px;
 }
-#target {
+:is(#target, #partner) {
   position: absolute;
   width: 74px;
   height: 74px;
@@ -401,14 +401,14 @@ body {
   background: conic-gradient(#ffef5d 0 var(--charge), #fff5 var(--charge) 100%);
   box-shadow: 0 0 0 2px #392e3d;
 }
-#target div {
+:is(#target, #partner) div {
   position: absolute;
   inset: 7px;
   background: #251f343d;
   border-radius: 50%;
   border: 2px solid white;
 }
-#target div:after {
+:is(#target, #partner) div:after {
   content: '';
   width: 9px;
   height: 9px;
@@ -729,13 +729,13 @@ body {
   padding: 10px;
   font-size: 14px;
 }
-#ui #target {
+#ui :is(#target, #partner) {
   background: transparent;
   box-shadow: none;
   width: 64px;
   height: 64px;
 }
-#target::before {
+:is(#target, #partner)::before {
   content: '';
   inset: 0;
   position: absolute;
@@ -743,7 +743,7 @@ body {
   background: conic-gradient(#ffcf29 0 var(--charge), #fff9 var(--charge) 100%);
   mask: radial-gradient(closest-side, transparent 80%, black 81%);
 }
-#target div {
+:is(#target, #partner) div {
   inset: 5px;
   background: #feffeb19;
 }

@@ -288,6 +288,10 @@ export class Breaker {
       this.age = Math.min(this.age, 0.68)
       return
     }
+    this.strike(target, at, dir, power, kind)
+  }
+  // A paired impact shares one pre-hit snapshot and one rewind with its partner.
+  strike(target, at, dir, power, kind) {
     const d = dir.clone()
     d.y = Math.max(d.y, -0.25)
     if (kind === 0) this.blast(at, d, 0.98 + power * 0.92, 13 + power * 11, target)

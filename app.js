@@ -39,6 +39,7 @@ let S,
   replyUsed = false,
   slow = false,
   shareOpen = false,
+  partner = null,
   scrollStart = null,
   drag = null,
   stat = '',
@@ -238,7 +239,7 @@ function showStats() {
             ? '失重中 · 尽情打飞每一块'
             : shots === 0
               ? idx === 0
-                ? '点模型出拳 · 按住蓄力 · 拖空白旋转'
+                ? '双指按两块，松手齐击 · 拖空白旋转'
                 : idx % 3 === 0
                   ? '瞄准金色方块，触发连爆'
                   : idx % 3 === 1
@@ -279,6 +280,7 @@ function showStats() {
       }[level.theme]
     }
   }
+  if (partner) msg = '双点锁定 · 两指松开一起打'
   const val = [progress, msg, slow, B.history.length, shots, tool, won, store.mute].join()
   if (val === stat) return
   stat = val
@@ -412,7 +414,7 @@ function help() {
   show(
     'help',
     '从哪儿下手？',
-    '<p><b>点一下就出拳</b>，按住再松开会打得更重。把任意木块向外拉，松手后它会飞回去撞散同伴，拖空白转动视角，两指或滚轮缩放。</p>' +
+    '<p><b>点一下就出拳</b>，按住再松开会打得更重。把任意木块向外拉，松手后它会飞回去撞散同伴，拖空白转动视角，双指分别按住两块，松手同时击打，倒带一次撤回两击。两指捏合或滚轮缩放。</p>' +
       '<p><b>抓住慢动作。</b>木块飞起来时再点一处，碎片会掉头撞向你选的位置。这次反打不计拳数。按「慢镜」能延长瞄准时间。</p>' +
       '<p><b>时空双击。</b>倒带后会留下一个青色的拳印。换个角度再打，刚才那一拳会同时落下。最多能往回倒八拳。</p>' +
       '<p>金块会连爆。重拳劈木，散弹横扫，龙卷适合轻零件。留意海港的弹跳、发条岛的磁场、沙漠的风、雪谷的滑冰场和午夜城的镜像连爆。</p>' +
@@ -547,6 +549,8 @@ function cancel() {
   relax()
   holding = null
   drag = null
+  partner = null
+  $('#partner').hidden = true
   scrollStart = null
   points.clear()
   $('#target').hidden = true
@@ -584,7 +588,7 @@ canvas.addEventListener('webglcontextrestored', () => {
   renderDirty = true
 })
 canvas.onpointerdown = (e) => {
-  if (!B || hit || guardUntil || B.rewinding || e.button !== 0 || shareOpen) return
+  if (!B || hit || points.size >= 2 || partner || guardUntil || B.rewinding || e.button !== 0 || shareOpen) return
   e.preventDefault()
   audio.unlock()
   canvas.setPointerCapture(e.pointerId)
@@ -593,6 +597,13 @@ canvas.onpointerdown = (e) => {
   points.set(e.pointerId, { x, y })
   autospin = false
   if (points.size > 1) {
+    const target = holding && !holding.pull && !holding.reply && targetAt(x, y)
+    if (target && target.part !== holding.target.part && pinch() > 30) {
+      partner = { target, x, y, id: e.pointerId, start: now(), gap: pinch() }
+      locate(x, y, '#partner')
+      audio.play('down', x / S.w)
+      return
+    }
     relax()
     holding = null
     drag = null
@@ -616,8 +627,8 @@ canvas.onpointerdown = (e) => {
     locate(x, y)
   } else drag = { x, y, yaw: S.yaw, pitch: S.pitch, id: e.pointerId }
 }
-function locate(x, y) {
-  const t = $('#target')
+function locate(x, y, selector = '#target') {
+  const t = $(selector)
   t.hidden = false
   t.style.left = x + 'px'
   t.style.top = y + 'px'
@@ -627,6 +638,13 @@ canvas.onpointermove = (e) => {
   let x = e.clientX,
     y = e.clientY
   points.set(e.pointerId, { x, y })
+  if (partner) {
+    if (points.size !== 2 || Math.abs(pinch() - partner.gap) < 19) return
+    scrollStart = { dist: partner.gap, zoom: S.zoom }
+    partner = holding = null
+    $('#partner').hidden = $('#target').hidden = true
+    fx.striker.visible = false
+  }
   if (scrollStart && points.size > 1) {
     S.zoom = clamp((scrollStart.zoom * pinch()) / scrollStart.dist, 0.7, 1.68)
     renderDirty = true
@@ -679,6 +697,15 @@ canvas.onpointerup = (e) => {
     if (!points.size) cancel()
     return
   }
+  if (partner) {
+    const hand = partner.id === e.pointerId ? partner : holding
+    hand.power = clamp(0.28 + (now() - hand.start) / 0.81, 0.3, 1)
+    if (points.size) return
+    hit = { target: holding.target, power: holding.power, partner, kind: tool, t: 0 }
+    audio.play('swing', 0.5)
+    cancel()
+    return
+  }
   if (holding?.id === e.pointerId) {
     const { target, start, reply, x, y } = holding,
       power = clamp(0.28 + (now() - start) / 0.81, 0.3, 1)
@@ -707,7 +734,18 @@ canvas.onpointerup = (e) => {
   cancel()
 }
 canvas.onlostpointercapture = canvas.onpointercancel = (e) => {
-  if (points.has(e.pointerId)) cancel()
+  if (!points.has(e.pointerId)) return
+  if (partner && points.size === 2) {
+    points.delete(e.pointerId)
+    if (e.pointerId === holding.id) {
+      holding = { ...partner, base: partner.target.part.pos.clone() }
+      locate(holding.x, holding.y)
+    }
+    partner = null
+    $('#partner').hidden = true
+    return
+  }
+  cancel()
 }
 canvas.onwheel = (e) => {
   if (!S) return
@@ -777,6 +815,7 @@ function frame(stamp) {
   if (holding || hit) {
     const a = holding || hit,
       progress = hit ? hit.power : clamp((now() - holding.start) / 0.75, 0, 1)
+    if (partner) $('#partner').style.setProperty('--charge', 100 * (partner.power ?? clamp((now() - partner.start) / 0.75, 0, 1)) + '%')
     if (holding) $('#target').style.setProperty('--charge', 100 * progress + '%')
     fx.fist(
       a.target.at,
@@ -790,6 +829,10 @@ function frame(stamp) {
       let { target: t, kind, power } = hit
       fx.striker.visible = false
       B.fire(t.part, t.at, t.dir, power, kind, false)
+      if (hit.partner) {
+        const other = hit.partner.target
+        B.strike(other.part, other.at, other.dir, hit.partner.power, kind)
+      }
       hit = null
       shots++
       history.push({ echo: B.current.echo, reply: false, kind })

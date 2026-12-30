@@ -50,6 +50,23 @@ test('24 architectural builds in six worlds', () => {
   assert.equal(themes.size, 6)
   for (const k of themes) assert.equal(worlds.filter((a) => a.theme === k).length, 4)
 })
+test('two targets share a single reversible impact', () => {
+  const b = new Breaker(() => {})
+  const parts = pieces(worlds[0])
+  b.load(parts, worlds[0].theme)
+  const a = parts[0]
+  const other = parts.find(p => p.p.distanceTo(a.p) > 2)
+  assert.ok(other)
+  b.fire(a, a.p.clone(), target, 0.82, 0)
+  b.strike(other, other.p.clone(), target, 0.91, 0)
+  advance(b, 36)
+  assert.equal(b.history.length, 1)
+  assert(a.loose && other.loose)
+  assert(b.rewind())
+  advance(b, 55)
+  intact(b)
+  b.world.free()
+})
 for (const [i, m] of worlds.entries()) {
   test(m.name + ' • settle and restore', () => {
     const b = new Breaker(() => {})
